@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 2,
+  "requires": ["auth-modes", "response-conditions"],
+  "permissions": {
+    "network": ["config.baseUrl"],
+    "readSelectedFile": true
+  },
+  "config": [
+    {
+      "key": "baseUrl",
+      "label": "服务地址",
+      "type": "text",
+      "role": "endpoint",
+      "required": true,
+      "default": "https://www.picmo.cn",
+      "hint": "Picmo 图床站点地址，保持默认即可"
+    },
+    {
+      "key": "storageId",
+      "label": "储存 ID（游客与用户通用）",
+      "type": "text",
+      "default": "1",
+      "hint": "站点储存标识，默认 1 即可；两种模式都必须填写"
+    }
+  ],
+  "authModes": [
+    {
+      "id": "guest",
+      "label": "游客上传",
+      "config": [],
+      "upload": {
+        "method": "POST",
+        "url": "${normalizeBaseUrl(config.baseUrl)}/api/v2/upload",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "body": {
+          "type": "multipart",
+          "fileField": "file",
+          "fields": {
+            "storage_id": "${config.storageId}"
+          }
+        },
+        "response": {
+          "successStatuses": [200],
+          "success": {"path": "status", "equals": "success"},
+          "errorMessage": "message",
+          "url": "data.public_url"
+        },
+        "errors": {
+          "401": "Picmo 已关闭游客上传，请在登录方式中选择 API Token",
+          "403": "没有该接口权限，或游客上传已被管理员关闭",
+          "413": "图片超过站点大小限制，请压缩后重试",
+          "422": "参数校验失败：常见原因是储存 ID 留空或填错",
+          "429": "请求过于频繁，请稍后再试"
+        }
+      }
+    },
+    {
+      "id": "token",
+      "label": "API Token",
+      "config": [
+        {
+          "key": "token",
+          "label": "API Token",
+          "type": "secret",
+          "role": "token",
+          "required": true,
+          "hint": "在 Picmo 用户中心 → API Token 页面创建并复制，例如 613|xxxxxxxx"
+        }
+      ],
+      "upload": {
+        "method": "POST",
+        "url": "${normalizeBaseUrl(config.baseUrl)}/api/v2/upload",
+        "headers": {
+          "Accept": "application/json",
+          "Authorization": "Bearer ${config.token}"
+        },
+        "body": {
+          "type": "multipart",
+          "fileField": "file",
+          "fields": {
+            "storage_id": "${config.storageId}"
+          }
+        },
+        "response": {
+          "successStatuses": [200],
+          "success": {"path": "status", "equals": "success"},
+          "errorMessage": "message",
+          "url": "data.public_url"
+        },
+        "errors": {
+          "401": "Token 无效或已过期：请到 用户中心 → API Token 重新生成",
+          "403": "没有该接口权限，或接口已被管理员关闭",
+          "413": "图片超过站点大小限制，请压缩后重试",
+          "422": "参数校验失败：常见原因是储存 ID 留空或填错",
+          "429": "请求过于频繁，请稍后再试"
+        }
+      }
+    }
+  ]
+}
